@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ledger — expense tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2321;
+    --ink-2:#232C29;
+    --paper:#FBF8F0;
+    --paper-2:#F1ECDC;
+    --line:#DED5B8;
+    --text:#23281F;
+    --text-soft:#79765F;
+
+    --teal:#1D9E75;      --teal-deep:#0F6E56;      --teal-bg:#E1F5EE;
+    --coral:#D85A30;     --coral-deep:#993C1D;     --coral-bg:#FAECE7;
+    --violet:#7F77DD;    --violet-deep:#534AB7;    --violet-bg:#EEEDFE;
+    --pink:#D4537E;      --pink-deep:#993556;      --pink-bg:#FBEAF0;
+    --gold:#EF9F27;      --gold-deep:#854F0B;      --gold-bg:#FAEEDA;
+    --blue:#378ADD;      --blue-deep:#185FA5;      --blue-bg:#E6F1FB;
+    --green:#639922;     --green-deep:#3B6D11;     --green-bg:#EAF3DE;
+    --gray:#888780;      --gray-deep:#5F5E5A;      --gray-bg:#F1EFE8;
+
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{ max-width:960px; margin:0 auto; padding:2.5rem 1.5rem 4rem; }
+
+  /* ---- Ledger tape header (signature element) ---- */
+  .tape{
+    background:var(--paper);
+    border-radius:4px;
+    padding:1.75rem 2rem 1.5rem;
+    position:relative;
+    margin-bottom:1.5rem;
+  }
+  .tape::before, .tape::after{
+    content:"";
+    position:absolute; left:0; right:0; height:10px;
+    background-image: radial-gradient(circle, var(--ink) 4px, transparent 4.5px);
+    background-size: 20px 10px;
+    background-repeat: repeat-x;
+    background-position: 4px center;
+  }
+  .tape::before{ top:-5px; }
+  .tape::after{ bottom:-5px; }
+  .tape-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; }
+  .tape-label{ font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-soft); margin:0 0 6px; }
+  .tape-balance{
+    font-family:'Fraunces', serif; font-weight:500; font-size:52px; line-height:1;
+    margin:0 0 1.1rem; font-variant-numeric: tabular-nums;
+    color:var(--teal-deep);
+  }
+  .tape-balance.neg{ color:var(--coral-deep); }
+  .base-currency{ display:flex; flex-direction:column; gap:5px; align-items:flex-end; }
+  .base-currency label{ font-size:11px; color:var(--text-soft); text-transform:uppercase; letter-spacing:0.08em; }
+  .base-currency select{ font-family:'IBM Plex Mono',monospace; }
+  .rate-note{ font-size:11px; color:var(--text-soft); margin-top:4px; max-width:220px; text-align:right; }
+
+  .tape-stats{ display:flex; gap:2rem; border-top:1px dashed var(--line); padding-top:0.9rem; flex-wrap:wrap; }
+  .stat{ display:flex; flex-direction:column; gap:2px; }
+  .stat-label{ font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-soft); }
+  .stat-value{ font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:500; }
+  .stat-value.in{ color:var(--teal-deep); }
+  .stat-value.out{ color:var(--coral-deep); }
+
+  /* ---- Layout ---- */
+  .grid{ display:grid; grid-template-columns: 300px 1fr; gap:1.5rem; align-items:start; }
+  @media (max-width:700px){ .grid{ grid-template-columns:1fr; } }
+  .col{ display:flex; flex-direction:column; gap:1.5rem; }
+
+  .card{ background:var(--paper); border-radius:var(--radius); padding:1.25rem 1.25rem 1.4rem; }
+  .card h2{ font-family:'Fraunces', serif; font-weight:500; font-size:16px; margin:0 0 1rem; color:var(--text); }
+
+  form{ display:flex; flex-direction:column; gap:0.85rem; }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-size:12px; color:var(--text-soft); }
+  .field-row{ display:flex; gap:8px; }
+  .field-row .field{ flex:1; }
+  input, select{
+    font-family:'Inter',sans-serif; font-size:14px; padding:8px 10px;
+    border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--text); width:100%;
+  }
+  input:focus, select:focus{ outline:2px solid var(--teal); outline-offset:1px; }
+
+  .type-toggle{ display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .type-toggle button{
+    flex:1; padding:8px 0; border:none; background:#fff; cursor:pointer;
+    font-family:'Inter',sans-serif; font-size:13px; font-weight:500; color:var(--text-soft);
+  }
+  .type-toggle button.active.expense{ background:var(--coral); color:#fff; }
+  .type-toggle button.active.income{ background:var(--teal); color:#fff; }
+
+  .submit-btn{
+    margin-top:0.3rem; padding:10px 0; border:none; border-radius:6px;
+    background:var(--ink); color:var(--paper); font-family:'Inter',sans-serif;
+    font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .submit-btn:hover{ background:var(--ink-2); }
+
+  /* ---- Filters ---- */
+  .filters{ display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; align-items:center; }
+  .filters input[type=text]{ flex:1; min-width:120px; }
+  .chip-row{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{
+    font-size:12px; padding:5px 12px; border-radius:20px; border:1px solid var(--line);
+    background:#fff; cursor:pointer; color:var(--text-soft); font-family:'Inter',sans-serif;
+  }
+  .chip.active{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+
+  /* ---- Receipt-style transaction list ---- */
+  .tx-list{ display:flex; flex-direction:column; }
+  .tx-empty{ padding:2rem 0; text-align:center; color:var(--text-soft); font-size:14px; }
+  .tx-row{
+    display:grid; grid-template-columns: auto 1fr auto auto; align-items:center; gap:10px;
+    padding:10px 0; border-bottom:1px dotted var(--line);
+  }
+  .tx-row:last-child{ border-bottom:none; }
+  .tx-date{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text-soft); white-space:nowrap; }
+  .tx-desc-wrap{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .tx-desc{ font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tx-cat{
+    align-self:flex-start; font-size:10px; text-transform:uppercase; letter-spacing:0.05em;
+    padding:2px 8px; border-radius:20px; transform:rotate(-1deg); font-weight:600;
+  }
+  .tx-amount-wrap{ display:flex; flex-direction:column; align-items:flex-end; gap:1px; }
+  .tx-amount{ font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:500; white-space:nowrap; }
+  .tx-amount.in{ color:var(--teal-deep); }
+  .tx-amount.out{ color:var(--coral-deep); }
+  .tx-converted{ font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--text-soft); }
+  .tx-del{ background:none; border:none; cursor:pointer; color:var(--text-soft); font-size:16px; line-height:1; padding:4px; }
+  .tx-del:hover{ color:var(--coral-deep); }
+
+  /* ---- Category breakdown ---- */
+  .breakdown-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .breakdown-label{ width:90px; font-size:12px; color:var(--text-soft); flex-shrink:0; }
+  .breakdown-track{ flex:1; height:8px; background:var(--paper-2); border-radius:4px; overflow:hidden; }
+  .breakdown-fill{ height:100%; border-radius:4px; }
+  .breakdown-amount{ width:70px; text-align:right; font-family:'IBM Plex Mono',monospace; font-size:12px; flex-shrink:0; }
+  .breakdown-empty{ font-size:13px; color:var(--text-soft); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="tape">
+    <div class="tape-top">
+      <div>
+        <p class="tape-label">Current balance</p>
+        <p class="tape-balance" id="balance">$0.00</p>
+      </div>
+      <div class="base-currency">
+        <label for="baseCurrency">Display in</label>
+        <select id="baseCurrency"></select>
+        <p class="rate-note">Rates are fixed approximations for illustration, not live market rates.</p>
+      </div>
+    </div>
+    <div class="tape-stats">
+      <div class="stat"><span class="stat-label">Income</span><span class="stat-value in" id="totalIn">$0.00</span></div>
+      <div class="stat"><span class="stat-label">Expenses</span><span class="stat-value out" id="totalOut">$0.00</span></div>
+      <div class="stat"><span class="stat-label">Entries</span><span class="stat-value" id="totalCount">0</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <h2>Add entry</h2>
+        <form id="entryForm">
+          <div class="type-toggle">
+            <button type="button" class="active expense" data-type="expense">Expense</button>
+            <button type="button" data-type="income">Income</button>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="amount">Amount</label>
+              <input type="number" id="amount" step="0.01" min="0" placeholder="0.00" required>
+            </div>
+            <div class="field" style="max-width:110px;">
+              <label for="currency">Currency</label>
+              <select id="currency"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="desc">Description</label>
+            <input type="text" id="desc" placeholder="Coffee with Sam" required>
+          </div>
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category"></select>
+          </div>
+          <div class="field">
+            <label for="date">Date</label>
+            <input type="date" id="date" required>
+          </div>
+          <button type="submit" class="submit-btn">Add entry</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Spending by category</h2>
+        <div id="breakdown"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ledger</h2>
+      <div class="filters">
+        <input type="text" id="search" placeholder="Search descriptions…">
+        <div class="chip-row" id="typeFilters">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="income">Income</button>
+          <button class="chip" data-filter="expense">Expense</button>
+        </div>
+      </div>
+      <div class="tx-list" id="txList">
+        <p class="tx-empty">Loading your ledger…</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CURRENCIES = {
+  USD:{symbol:'$',  perUSD:1},
+  EUR:{symbol:'€',  perUSD:0.92},
+  GBP:{symbol:'£',  perUSD:0.79},
+  JPY:{symbol:'¥',  perUSD:157},
+  INR:{symbol:'₹',  perUSD:86},
+  AUD:{symbol:'A$', perUSD:1.52},
+  CAD:{symbol:'C$', perUSD:1.37}
+};
+
+const CATS = {
+  expense: [
+    {name:'Food', color:'coral'},
+    {name:'Transport', color:'blue'},
+    {name:'Housing', color:'violet'},
+    {name:'Shopping', color:'pink'},
+    {name:'Entertainment', color:'gold'},
+    {name:'Health', color:'green'},
+    {name:'Other', color:'gray'}
+  ],
+  income: [
+    {name:'Salary', color:'teal'},
+    {name:'Freelance', color:'blue'},
+    {name:'Gift', color:'pink'},
+    {name:'Refund', color:'gold'},
+    {name:'Other', color:'gray'}
+  ]
+};
+
+function catColor(name){
+  const all = [...CATS.expense, ...CATS.income];
+  const found = all.find(c => c.name === name);
+  return found ? found.color : 'gray';
+}
+
+let entries = [];
+let currentType = 'expense';
+let baseCurrency = 'USD';
+let searchTerm = '';
+let typeFilter = 'all';
+const STORAGE_KEY = 'ledger:entries';
+const BASE_KEY = 'ledger:baseCurrency';
+
+function toUSD(amount, currency){ return amount / CURRENCIES[currency].perUSD; }
+function fromUSD(amountUSD, currency){ return amountUSD * CURRENCIES[currency].perUSD; }
+function convert(amount, from, to){ return fromUSD(toUSD(amount, from), to); }
+
+function fmt(n, currency){
+  const symbol = CURRENCIES[currency].symbol;
+  const neg = n < 0 ? '-' : '';
+  const decimals = currency === 'JPY' ? 0 : 2;
+  return neg + symbol + Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+}
+
+function populateCurrencySelects(){
+  const currencySel = document.getElementById('currency');
+  const baseSel = document.getElementById('baseCurrency');
+  Object.keys(CURRENCIES).forEach(code => {
+    const o1 = document.createElement('option'); o1.value = code; o1.textContent = code; currencySel.appendChild(o1);
+    const o2 = document.createElement('option'); o2.value = code; o2.textContent = code; baseSel.appendChild(o2);
+  });
+  baseSel.value = baseCurrency;
+}
+
+function fillCategories(){
+  const sel = document.getElementById('category');
+  sel.innerHTML = '';
+  CATS[currentType].forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.name; opt.textContent = c.name;
+    sel.appendChild(opt);
+  });
+}
+
+document.querySelectorAll('.type-toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.type-toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentType = btn.dataset.type;
+    fillCategories();
+  });
+});
+
+document.getElementById('date').valueAsDate = new Date();
+populateCurrencySelects();
+fillCategories();
+
+document.getElementById('baseCurrency').addEventListener('change', (ev) => {
+  baseCurrency = ev.target.value;
+  window.storage.set(BASE_KEY, baseCurrency, false).catch(()=>{});
+  render();
+});
+
+document.getElementById('search').addEventListener('input', (ev) => {
+  searchTerm = ev.target.value.toLowerCase();
+  render();
+});
+
+document.getElementById('typeFilters').addEventListener('click', (ev) => {
+  if(ev.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#typeFilters .chip').forEach(c => c.classList.remove('active'));
+  ev.target.classList.add('active');
+  typeFilter = ev.target.dataset.filter;
+  render();
+});
+
+function render(){
+  const totalInUSD = entries.filter(e => e.type === 'income').reduce((s,e) => s + toUSD(e.amount, e.currency), 0);
+  const totalOutUSD = entries.filter(e => e.type === 'expense').reduce((s,e) => s + toUSD(e.amount, e.currency), 0);
+  const balanceUSD = totalInUSD - totalOutUSD;
+
+  const balEl = document.getElementById('balance');
+  balEl.textContent = fmt(fromUSD(balanceUSD, baseCurrency), baseCurrency);
+  balEl.classList.toggle('neg', balanceUSD < 0);
+  document.getElementById('totalIn').textContent = fmt(fromUSD(totalInUSD, baseCurrency), baseCurrency);
+  document.getElementById('totalOut').textContent = fmt(fromUSD(totalOutUSD, baseCurrency), baseCurrency);
+  document.getElementById('totalCount').textContent = entries.length;
+
+  renderList();
+  renderBreakdown(totalOutUSD);
+}
+
+function renderList(){
+  const list = document.getElementById('txList');
+  let filtered = entries.filter(e => {
+    if(typeFilter !== 'all' && e.type !== typeFilter) return false;
+    if(searchTerm && !e.desc.toLowerCase().includes(searchTerm) && !e.category.toLowerCase().includes(searchTerm)) return false;
+    return true;
+  });
+
+  if(filtered.length === 0){
+    list.innerHTML = '<p class="tx-empty">No entries match. Try a different search or filter.</p>';
+    return;
+  }
+  const sorted = [...filtered].sort((a,b) => new Date(b.date) - new Date(a.date));
+  list.innerHTML = '';
+  sorted.forEach(e => {
+    const row = document.createElement('div');
+    row.className = 'tx-row';
+    const d = new Date(e.date + 'T00:00:00');
+    const dateStr = d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
+    const color = catColor(e.category);
+    const showConverted = e.currency !== baseCurrency;
+    const convertedAmt = convert(e.amount, e.currency, baseCurrency);
+    row.innerHTML = `
+      <span class="tx-date">${dateStr}</span>
+      <span class="tx-desc-wrap">
+        <span class="tx-desc">${escapeHtml(e.desc)}</span>
+        <span class="tx-cat" style="background:var(--${color}-bg); color:var(--${color}-deep);">${escapeHtml(e.category)}</span>
+      </span>
+      <span class="tx-amount-wrap">
+        <span class="tx-amount ${e.type === 'income' ? 'in' : 'out'}">${e.type === 'income' ? '+' : '-'}${fmt(e.amount, e.currency)}</span>
+        ${showConverted ? `<span class="tx-converted">≈ ${fmt(convertedAmt, baseCurrency)}</span>` : ''}
+      </span>
+      <button class="tx-del" data-id="${e.id}" aria-label="Delete entry">✕</button>
+    `;
+    list.appendChild(row);
+  });
+  document.querySelectorAll('.tx-del').forEach(btn => {
+    btn.addEventListener('click', () => deleteEntry(btn.dataset.id));
+  });
+}
+
+function renderBreakdown(totalOutUSD){
+  const el = document.getElementById('breakdown');
+  const expenseEntries = entries.filter(e => e.type === 'expense');
+  if(expenseEntries.length === 0){
+    el.innerHTML = '<p class="breakdown-empty">No expenses logged yet.</p>';
+    return;
+  }
+  const totals = {};
+  expenseEntries.forEach(e => {
+    const usd = toUSD(e.amount, e.currency);
+    totals[e.category] = (totals[e.category] || 0) + usd;
+  });
+  const rows = Object.entries(totals).sort((a,b) => b[1] - a[1]);
+  const maxVal = rows[0][1];
+  el.innerHTML = '';
+  rows.forEach(([cat, usd]) => {
+    const color = catColor(cat);
+    const pct = totalOutUSD > 0 ? Math.round((usd / totalOutUSD) * 100) : 0;
+    const widthPct = maxVal > 0 ? (usd / maxVal) * 100 : 0;
+    const row = document.createElement('div');
+    row.className = 'breakdown-row';
+    row.innerHTML = `
+      <span class="breakdown-label">${escapeHtml(cat)}</span>
+      <span class="breakdown-track"><span class="breakdown-fill" style="width:${widthPct}%; background:var(--${color});"></span></span>
+      <span class="breakdown-amount">${fmt(fromUSD(usd, baseCurrency), baseCurrency)}</span>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+async function loadEntries(){
+  try{
+    const result = await window.storage.get(STORAGE_KEY, false);
+    entries = result ? JSON.parse(result.value) : [];
+  }catch(err){ entries = []; }
+  try{
+    const baseResult = await window.storage.get(BASE_KEY, false);
+    if(baseResult && CURRENCIES[baseResult.value]){
+      baseCurrency = baseResult.value;
+      document.getElementById('baseCurrency').value = baseCurrency;
+    }
+  }catch(err){ /* keep default */ }
+  render();
+}
+
+async function saveEntries(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(entries), false); }
+  catch(err){ console.error('Could not save ledger', err); }
+}
+
+document.getElementById('entryForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const amount = parseFloat(document.getElementById('amount').value);
+  const currency = document.getElementById('currency').value;
+  const desc = document.getElementById('desc').value.trim();
+  const category = document.getElementById('category').value;
+  const date = document.getElementById('date').value;
+  if(!amount || amount <= 0 || !desc || !date) return;
+
+  entries.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    type: currentType, amount, currency, desc, category, date
+  });
+  saveEntries();
+  render();
+  document.getElementById('entryForm').reset();
+  document.getElementById('date').valueAsDate = new Date();
+  document.getElementById('currency').value = currency;
+});
+
+function deleteEntry(id){
+  entries = entries.filter(e => e.id !== id);
+  saveEntries();
+  render();
+}
+
+loadEntries();
+</script>
+</body>
+</html>

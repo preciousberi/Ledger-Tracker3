@@ -67,23 +67,40 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* ── Shared token block (reused for both :root and .dark) ──────────────── */
 :root {
-  --color-ink: #1B2321;
-  --color-ink-2: #232C29;
-  --color-paper: #F3EFE3;
-  --color-paper-2: #EAE4D3;
-  --color-line: #D8D0BA;
-  --color-text: #23281F;
-  --color-text-soft: #6B6B5E;
-  --color-teal: #2F6E5F;
-  --color-teal-deep: #1E4A40;
-  --color-rust: #A6483A;
-  --color-rust-deep: #7A342A;
-  --color-gold: #C89B3C;
-  --app-font-sans: 'Inter', sans-serif;
-  --app-font-serif: 'Fraunces', serif;
-  --app-font-mono: 'IBM Plex Mono', monospace;
+  /* Ink / paper surfaces */
+  --color-ink:        #1B2321;
+  --color-ink-2:      #232C29;
+  --color-paper:      #F3EFE3;
+  --color-paper-2:    #EAE4D3;
+  --color-line:       #D8D0BA;
+  --color-text:       #23281F;
+  --color-text-soft:  #6B6B5E;
 
+  /* Primary accent colours */
+  --color-teal:       #2F6E5F;
+  --color-teal-deep:  #1E4A40;
+  --color-rust:       #A6483A;
+  --color-rust-deep:  #7A342A;
+  --color-gold:       #C89B3C;
+
+  /* Category badge palette */
+  --cat-teal:         #1D9E75;  --cat-teal-deep:    #0F6E56;  --cat-teal-bg:    #E1F5EE;
+  --cat-coral:        #D85A30;  --cat-coral-deep:   #993C1D;  --cat-coral-bg:   #FAECE7;
+  --cat-violet:       #7F77DD;  --cat-violet-deep:  #534AB7;  --cat-violet-bg:  #EEEDFE;
+  --cat-pink:         #D4537E;  --cat-pink-deep:    #993556;  --cat-pink-bg:    #FBEAF0;
+  --cat-gold:         #EF9F27;  --cat-gold-deep:    #854F0B;  --cat-gold-bg:    #FAEEDA;
+  --cat-blue:         #378ADD;  --cat-blue-deep:    #185FA5;  --cat-blue-bg:    #E6F1FB;
+  --cat-green:        #639922;  --cat-green-deep:   #3B6D11;  --cat-green-bg:   #EAF3DE;
+  --cat-gray:         #888780;  --cat-gray-deep:    #5F5E5A;  --cat-gray-bg:    #F1EFE8;
+
+  /* Typography */
+  --app-font-sans:    'Inter', sans-serif;
+  --app-font-serif:   'Fraunces', serif;
+  --app-font-mono:    'IBM Plex Mono', monospace;
+
+  /* Shadcn / Tailwind HSL tokens */
   --background: 165 13% 12%;
   --foreground: 96 14% 15%;
   --border: 44 27% 83%;
@@ -113,7 +130,7 @@
   --destructive-foreground: 46 37% 93%;
   --input: 44 27% 83%;
   --ring: 162 41% 31%;
-  
+
   --chart-1: 162 41% 31%;
   --chart-2: 6 49% 44%;
   --chart-3: 44 32% 89%;
@@ -123,22 +140,33 @@
   --radius: 10px;
 }
 
+/* App is always light-themed; mirror :root so forced-dark browser extensions don't break it */
 .dark {
-  --color-ink: #1B2321;
-  --color-ink-2: #232C29;
-  --color-paper: #F3EFE3;
-  --color-paper-2: #EAE4D3;
-  --color-line: #D8D0BA;
-  --color-text: #23281F;
-  --color-text-soft: #6B6B5E;
-  --color-teal: #2F6E5F;
-  --color-teal-deep: #1E4A40;
-  --color-rust: #A6483A;
-  --color-rust-deep: #7A342A;
-  --color-gold: #C89B3C;
-  --app-font-sans: 'Inter', sans-serif;
-  --app-font-serif: 'Fraunces', serif;
-  --app-font-mono: 'IBM Plex Mono', monospace;
+  --color-ink:        #1B2321;
+  --color-ink-2:      #232C29;
+  --color-paper:      #F3EFE3;
+  --color-paper-2:    #EAE4D3;
+  --color-line:       #D8D0BA;
+  --color-text:       #23281F;
+  --color-text-soft:  #6B6B5E;
+  --color-teal:       #2F6E5F;
+  --color-teal-deep:  #1E4A40;
+  --color-rust:       #A6483A;
+  --color-rust-deep:  #7A342A;
+  --color-gold:       #C89B3C;
+
+  --cat-teal:         #1D9E75;  --cat-teal-deep:    #0F6E56;  --cat-teal-bg:    #E1F5EE;
+  --cat-coral:        #D85A30;  --cat-coral-deep:   #993C1D;  --cat-coral-bg:   #FAECE7;
+  --cat-violet:       #7F77DD;  --cat-violet-deep:  #534AB7;  --cat-violet-bg:  #EEEDFE;
+  --cat-pink:         #D4537E;  --cat-pink-deep:    #993556;  --cat-pink-bg:    #FBEAF0;
+  --cat-gold:         #EF9F27;  --cat-gold-deep:    #854F0B;  --cat-gold-bg:    #FAEEDA;
+  --cat-blue:         #378ADD;  --cat-blue-deep:    #185FA5;  --cat-blue-bg:    #E6F1FB;
+  --cat-green:        #639922;  --cat-green-deep:   #3B6D11;  --cat-green-bg:   #EAF3DE;
+  --cat-gray:         #888780;  --cat-gray-deep:    #5F5E5A;  --cat-gray-bg:    #F1EFE8;
+
+  --app-font-sans:    'Inter', sans-serif;
+  --app-font-serif:   'Fraunces', serif;
+  --app-font-mono:    'IBM Plex Mono', monospace;
 
   --background: 165 13% 12%;
   --foreground: 96 14% 15%;
@@ -169,7 +197,7 @@
   --destructive-foreground: 46 37% 93%;
   --input: 44 27% 83%;
   --ring: 162 41% 31%;
-  
+
   --chart-1: 162 41% 31%;
   --chart-2: 6 49% 44%;
   --chart-3: 44 32% 89%;
@@ -188,6 +216,7 @@
   }
 }
 
+/* ── Ledger tape (perforated header) ───────────────────────────────────── */
 .ledger-tape {
   background: var(--color-paper);
   border-radius: 4px;
@@ -205,4 +234,4 @@
   background-position: 4px center;
 }
 .ledger-tape::before { top: -5px; }
-.ledger-tape::after { bottom: -5px; }
+.ledger-tape::after  { bottom: -5px; }
