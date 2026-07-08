@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ledger — expense tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2321;
+    --ink-2:#232C29;
+    --paper:#F3EFE3;
+    --paper-2:#EAE4D3;
+    --line:#D8D0BA;
+    --text:#23281F;
+    --text-soft:#6B6B5E;
+    --teal:#2F6E5F;
+    --teal-deep:#1E4A40;
+    --rust:#A6483A;
+    --rust-deep:#7A342A;
+    --gold:#C89B3C;
+    --gold-deep:#8C6A24;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:920px;
+    margin:0 auto;
+    padding:2.5rem 1.5rem 4rem;
+  }
+
+  /* ---- Ledger tape header (signature element) ---- */
+  .tape{
+    background:var(--paper);
+    border-radius:4px;
+    padding:1.75rem 2rem 1.5rem;
+    position:relative;
+    margin-bottom:1.5rem;
+  }
+  .tape::before, .tape::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; height:10px;
+    background-image: radial-gradient(circle, var(--ink) 4px, transparent 4.5px);
+    background-size: 20px 10px;
+    background-repeat: repeat-x;
+    background-position: 4px center;
+  }
+  .tape::before{ top:-5px; }
+  .tape::after{ bottom:-5px; }
+  .tape-label{
+    font-size:12px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--text-soft);
+    margin:0 0 6px;
+  }
+  .tape-balance{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:52px;
+    line-height:1;
+    margin:0 0 1.1rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .tape-balance.neg{ color:var(--rust-deep); }
+  .tape-stats{
+    display:flex;
+    gap:2rem;
+    border-top:1px dashed var(--line);
+    padding-top:0.9rem;
+  }
+  .stat{ display:flex; flex-direction:column; gap:2px; }
+  .stat-label{ font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-soft); }
+  .stat-value{ font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:500; }
+  .stat-value.in{ color:var(--teal-deep); }
+  .stat-value.out{ color:var(--rust-deep); }
+
+  /* ---- Layout ---- */
+  .grid{
+    display:grid;
+    grid-template-columns: 300px 1fr;
+    gap:1.5rem;
+    align-items:start;
+  }
+  @media (max-width:680px){ .grid{ grid-template-columns:1fr; } }
+
+  .card{
+    background:var(--paper);
+    border-radius:var(--radius);
+    padding:1.25rem 1.25rem 1.4rem;
+  }
+
+  .card h2{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:16px;
+    margin:0 0 1rem;
+    color:var(--text);
+  }
+
+  form{ display:flex; flex-direction:column; gap:0.85rem; }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-size:12px; color:var(--text-soft); }
+  input, select{
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:#fff;
+    color:var(--text);
+  }
+  input:focus, select:focus{ outline:2px solid var(--teal); outline-offset:1px; }
+
+  .type-toggle{ display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .type-toggle button{
+    flex:1; padding:8px 0; border:none; background:#fff; cursor:pointer;
+    font-family:'Inter',sans-serif; font-size:13px; font-weight:500; color:var(--text-soft);
+  }
+  .type-toggle button.active.expense{ background:var(--rust); color:#fff; }
+  .type-toggle button.active.income{ background:var(--teal); color:#fff; }
+
+  .submit-btn{
+    margin-top:0.3rem;
+    padding:10px 0;
+    border:none;
+    border-radius:6px;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+  }
+  .submit-btn:hover{ background:var(--ink-2); }
+
+  /* ---- Receipt-style transaction list ---- */
+  .tx-list{ display:flex; flex-direction:column; }
+  .tx-empty{
+    padding:2rem 0;
+    text-align:center;
+    color:var(--text-soft);
+    font-size:14px;
+  }
+  .tx-row{
+    display:grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items:center;
+    gap:10px;
+    padding:10px 0;
+    border-bottom:1px dotted var(--line);
+  }
+  .tx-row:last-child{ border-bottom:none; }
+  .tx-date{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--text-soft);
+    white-space:nowrap;
+  }
+  .tx-desc-wrap{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .tx-desc{ font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tx-cat{
+    align-self:flex-start;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    padding:2px 7px;
+    border-radius:20px;
+    background:var(--paper-2);
+    color:var(--text-soft);
+    transform:rotate(-1deg);
+  }
+  .tx-amount{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    font-weight:500;
+    white-space:nowrap;
+  }
+  .tx-amount.in{ color:var(--teal-deep); }
+  .tx-amount.out{ color:var(--rust-deep); }
+  .tx-del{
+    background:none; border:none; cursor:pointer;
+    color:var(--text-soft); font-size:16px; line-height:1; padding:4px;
+  }
+  .tx-del:hover{ color:var(--rust-deep); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="tape">
+    <p class="tape-label">Current balance</p>
+    <p class="tape-balance" id="balance">$0.00</p>
+    <div class="tape-stats">
+      <div class="stat">
+        <span class="stat-label">Income</span>
+        <span class="stat-value in" id="totalIn">$0.00</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Expenses</span>
+        <span class="stat-value out" id="totalOut">$0.00</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Entries</span>
+        <span class="stat-value" id="totalCount">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Add entry</h2>
+      <form id="entryForm">
+        <div class="type-toggle">
+          <button type="button" class="active expense" data-type="expense">Expense</button>
+          <button type="button" data-type="income">Income</button>
+        </div>
+        <div class="field">
+          <label for="amount">Amount</label>
+          <input type="number" id="amount" step="0.01" min="0" placeholder="0.00" required>
+        </div>
+        <div class="field">
+          <label for="desc">Description</label>
+          <input type="text" id="desc" placeholder="Coffee with Sam" required>
+        </div>
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category"></select>
+        </div>
+        <div class="field">
+          <label for="date">Date</label>
+          <input type="date" id="date" required>
+        </div>
+        <button type="submit" class="submit-btn">Add entry</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Ledger</h2>
+      <div class="tx-list" id="txList">
+        <p class="tx-empty">No entries yet. Add your first one.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
